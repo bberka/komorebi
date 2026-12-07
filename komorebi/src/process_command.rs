@@ -2014,6 +2014,10 @@ if (!(Get-Process komorebi-bar -ErrorAction SilentlyContinue))
             SocketMessage::UnmanagedWindowOperationBehaviour(behaviour) => {
                 self.unmanaged_window_operation_behaviour = behaviour;
             }
+            SocketMessage::WindowDragModifier(ref modifiers) => {
+                crate::window_drag::set_modifiers(modifiers);
+                self.window_drag_modifier.clone_from(modifiers);
+            }
             SocketMessage::NewWindowMonitorBehaviour(behaviour) => {
                 self.new_window_monitor_behaviour = behaviour;
             }

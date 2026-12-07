@@ -376,6 +376,10 @@ NewWindowMonitorBehaviour(new_window_monitor_behaviour) {
     RunWait("komorebic.exe new-window-monitor-behaviour " new_window_monitor_behaviour, , "Hide")
 }
 
+WindowDragModifier(modifiers) {
+    RunWait("komorebic.exe window-drag-modifier " modifiers, , "Hide")
+}
+
 FloatRule(identifier, id) {
     RunWait("komorebic.exe float-rule " identifier " `"" id "`"", , "Hide")
 }
