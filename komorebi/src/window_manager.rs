@@ -839,14 +839,16 @@ impl WindowManager {
 
         // then check all workspaces
         if hwnd.is_none() {
+            // only the visible (focused) workspace of each monitor can be under the cursor; the
+            // layouts of hidden workspaces still cover the same area and would match wrongly
             for monitor in self.monitors() {
-                for ws in monitor.workspaces() {
-                    if let Some(container_idx) = ws.container_idx_from_current_point()
-                        && let Some(container) = ws.containers().get(container_idx)
-                        && let Some(window) = container.focused_window()
-                    {
-                        hwnd = Some(window.hwnd);
-                    }
+                if let Some(ws) = monitor.focused_workspace()
+                    && let Some(container_idx) = ws.container_idx_from_current_point()
+                    && let Some(container) = ws.containers().get(container_idx)
+                    && let Some(window) = container.focused_window()
+                {
+                    hwnd = Some(window.hwnd);
+                    break;
                 }
             }
         }
@@ -881,12 +883,14 @@ impl WindowManager {
         }
 
         if let Some(hwnd) = hwnd {
+            // the focused workspace may be empty (e.g. when moving from an empty monitor), in which
+            // case there is no focused window and the raise must still go ahead
             if self.has_pending_raise_op
-                    || self.focused_window()?.hwnd == hwnd
+                    || self.focused_window().is_ok_and(|w| w.hwnd == hwnd)
                     // Sometimes we need this check, because the focus may have been given by a click
                     // to a non-window such as the taskbar or system tray, and komorebi doesn't know that
                     // the focused window of the workspace is not actually focused by the OS at that point
-                    || WindowsApi::foreground_window()? == hwnd
+                    || WindowsApi::foreground_window().is_ok_and(|fg| fg == hwnd)
             {
                 return Ok(());
             }
