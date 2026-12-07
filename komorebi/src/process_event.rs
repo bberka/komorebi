@@ -138,6 +138,13 @@ impl WindowManager {
     #[allow(clippy::too_many_lines, clippy::cognitive_complexity)]
     #[tracing::instrument(skip(self, event), fields(event = event.title(), winevent = event.winevent(), hwnd = event.hwnd()))]
     pub fn process_event(&mut self, event: WindowManagerEvent) -> eyre::Result<()> {
+        // The raise has left the queue, whatever becomes of it below. If this were only cleared
+        // by the Raise handler, an event that returns early (paused, not managed) would leave the
+        // flag set and focus follows mouse would never raise another window
+        if matches!(event, WindowManagerEvent::Raise(_)) {
+            self.has_pending_raise_op = false;
+        }
+
         if self.is_paused {
             tracing::trace!("ignoring while paused");
             return Ok(());
@@ -302,7 +309,6 @@ impl WindowManager {
         match event {
             WindowManagerEvent::Raise(window) => {
                 window.focus(false)?;
-                self.has_pending_raise_op = false;
             }
             WindowManagerEvent::Destroy(_, window) | WindowManagerEvent::Unmanage(window) => {
                 if self.focused_workspace()?.contains_window(window.hwnd) {
