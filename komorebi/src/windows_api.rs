@@ -150,6 +150,8 @@ use windows::Win32::UI::WindowsAndMessaging::WS_EX_TOOLWINDOW;
 use windows::Win32::UI::WindowsAndMessaging::WS_EX_TOPMOST;
 use windows::Win32::UI::WindowsAndMessaging::WS_POPUP;
 use windows::Win32::UI::WindowsAndMessaging::WS_SYSMENU;
+use windows::Win32::UI::WindowsAndMessaging::GA_ROOT;
+use windows::Win32::UI::WindowsAndMessaging::GetAncestor;
 use windows::Win32::UI::WindowsAndMessaging::WindowFromPoint;
 use windows::core::PCWSTR;
 use windows::core::PWSTR;
@@ -861,6 +863,31 @@ impl WindowsApi {
 
     pub fn center_cursor_in_rect(rect: &Rect) -> eyre::Result<()> {
         Self::set_cursor_pos(rect.left + (rect.right / 2), rect.top + (rect.bottom / 2))
+    }
+
+    /// Centers the cursor in the rect, unless it is already inside it.
+    pub fn center_cursor_in_rect_if_outside(rect: &Rect) -> eyre::Result<()> {
+        if let Ok(pos) = Self::cursor_pos()
+            && pos.x >= rect.left
+            && pos.x < rect.left + rect.right
+            && pos.y >= rect.top
+            && pos.y < rect.top + rect.bottom
+        {
+            return Ok(());
+        }
+
+        Self::center_cursor_in_rect(rect)
+    }
+
+    /// The topmost visible top-level window under the cursor, if any.
+    pub fn root_window_at_cursor_pos() -> eyre::Result<isize> {
+        let child = Self::window_at_cursor_pos()?;
+        let root = unsafe { GetAncestor(HWND(as_ptr!(child)), GA_ROOT) };
+        Ok(if root.0.is_null() {
+            child
+        } else {
+            root.0 as isize
+        })
     }
 
     pub fn window_thread_process_id(hwnd: isize) -> (u32, u32) {

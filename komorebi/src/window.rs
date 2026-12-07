@@ -602,7 +602,7 @@ impl Window {
         {
             // Center cursor in Window
             if mouse_follows_focus {
-                WindowsApi::center_cursor_in_rect(&WindowsApi::window_rect(self.hwnd)?)?;
+                WindowsApi::center_cursor_in_rect_if_outside(&WindowsApi::window_rect(self.hwnd)?)?;
             }
 
             return Ok(());
@@ -612,7 +612,7 @@ impl Window {
 
         // Center cursor in Window
         if mouse_follows_focus {
-            WindowsApi::center_cursor_in_rect(&WindowsApi::window_rect(self.hwnd)?)?;
+            WindowsApi::center_cursor_in_rect_if_outside(&WindowsApi::window_rect(self.hwnd)?)?;
         }
 
         Ok(())

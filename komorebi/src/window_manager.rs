@@ -859,6 +859,21 @@ impl WindowManager {
             }
         }
 
+        // an unmanaged window (e.g. a file transfer dialog) may be covering the managed window
+        // that the cursor position falls inside of; the cursor is over that window, not the one behind it
+        if let Some(candidate) = hwnd
+            && let Ok(top) = WindowsApi::root_window_at_cursor_pos()
+            && top != candidate
+            && WindowsApi::is_window_visible(top)
+            && !self
+                .monitors()
+                .iter()
+                .any(|m| m.workspaces().iter().any(|ws| ws.container_for_window(top).is_some()))
+        {
+            tracing::debug!("not raising {candidate}: covered by unmanaged window {top}");
+            return Ok(());
+        }
+
         if let Some(hwnd) = hwnd {
             if self.has_pending_raise_op
                     || self.focused_window()?.hwnd == hwnd
@@ -1282,7 +1297,7 @@ impl WindowManager {
 
                         WindowsApi::position_window(window.hwnd, &rect, false, true)?;
                         if mouse_follows_focus {
-                            WindowsApi::center_cursor_in_rect(&rect)?;
+                            WindowsApi::center_cursor_in_rect_if_outside(&rect)?;
                         }
 
                         break;
@@ -2409,7 +2424,7 @@ impl WindowManager {
 
                 WindowsApi::position_window(window.hwnd, &rect, false, true)?;
                 if mouse_follows_focus {
-                    WindowsApi::center_cursor_in_rect(&rect)?;
+                    WindowsApi::center_cursor_in_rect_if_outside(&rect)?;
                 }
 
                 break;
