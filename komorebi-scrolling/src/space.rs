@@ -146,6 +146,20 @@ pub struct ColumnRecord {
     max_width: Option<i32>,
 }
 
+impl ColumnRecord {
+    /// A record of a column that is to be as wide as `width` when it arrives.
+    #[must_use]
+    pub const fn with_width(width: ColumnWidth) -> Self {
+        Self {
+            width: Some(width),
+            preset: None,
+            full_width: false,
+            min_width: None,
+            max_width: None,
+        }
+    }
+}
+
 /// How many tiles that are on their way to this strip it waits for before it forgets the oldest.
 const MAXIMUM_ARRIVALS: usize = 32;
 
@@ -522,6 +536,12 @@ impl<K: Clone + Eq> ScrollingSpace<K> {
             }
 
             self.reveal(None);
+        }
+
+        // the column in focus does not move when another goes, but when it is the one in focus
+        // that goes, the screen is not left empty
+        if was_active {
+            self.fill_view();
         }
 
         true
@@ -1575,6 +1595,32 @@ impl<K: Clone + Eq> ScrollingSpace<K> {
         }
 
         Geometry { widths, xs }
+    }
+
+    /// Scroll back so that there is no empty screen at either end of the strip, when there are
+    /// columns enough to fill it. A strip that is shorter than the viewport starts at its left
+    /// edge. This is left alone when the focused column is centred, which is what makes room at
+    /// the ends on purpose.
+    fn fill_view(&mut self) {
+        if self.columns.is_empty()
+            || self.columns[self.active].fullscreen
+            || self.options.center_focused_column != CenterFocusedColumn::Never
+            || self.centers_focused_column()
+        {
+            return;
+        }
+
+        let geometry = self.geometry();
+        let last = geometry.widths.len() - 1;
+        let total = geometry.xs[last] + geometry.widths[last];
+        let most = (total - f64::from(self.viewport.width)).max(0.0);
+
+        let view_pos = geometry.xs[self.active] - self.active_x;
+        let filled = view_pos.clamp(0.0, most);
+
+        if (filled - view_pos).abs() > f64::EPSILON {
+            self.active_x = geometry.xs[self.active] - filled;
+        }
     }
 
     fn reset_view(&mut self) {

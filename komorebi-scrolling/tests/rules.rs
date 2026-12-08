@@ -365,10 +365,12 @@ fn closing_the_focused_column_otherwise_focuses_the_one_that_takes_its_place() {
     space.remove_column(&4);
 
     assert_eq!(space.active_id(), Some(&5));
+    // the strip is 300 shorter, so the viewport cannot stay where it was without showing an
+    // empty screen at the end, and goes back by as much as it has to
     assert_eq!(
         space.view_offset(),
-        view_pos,
-        "the viewport stays put when it can"
+        view_pos - 300.0,
+        "the viewport stays put when it can, and does not show empty screen"
     );
 }
 
