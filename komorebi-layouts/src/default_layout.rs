@@ -261,6 +261,10 @@ pub struct ScrollingLayoutOptions {
     #[serde(default)]
     #[cfg_attr(feature = "schemars", schemars(schema_with = "centering_schema"))]
     pub center_focused_column: Option<crate::scrolling::ScrollingCentering>,
+    /// Whether windows can be put one above the other in a column (default: false). Unless it is
+    /// `true`, every window is a column of its own and `consume` does nothing
+    #[serde(default)]
+    pub allow_column_stacks: Option<bool>,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, Eq, PartialEq)]

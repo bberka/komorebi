@@ -184,6 +184,7 @@ lazy_static! {
         "X410.exe".to_string(),
         "vcxsrv.exe".to_string(),
     ]));
+    static ref SCROLLING_COLUMN_WIDTHS: Arc<Mutex<Vec<(MatchingRule, f64)>>> = Arc::new(Mutex::new(Vec::new()));
     static ref SLOW_APPLICATION_IDENTIFIERS: Arc<Mutex<Vec<MatchingRule>>> = Arc::new(Mutex::new(vec![
         MatchingRule::Simple(IdWithIdentifier {
             kind: ApplicationIdentifier::Exe,

@@ -484,6 +484,16 @@ pub enum AppSpecificConfigurationPath {
     Multiple(#[serde_as(as = "Vec<ResolvedPathBuf>")] Vec<PathBuf>),
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
+/// How wide a new column of the Scrolling layout is for the windows that a rule matches
+pub struct ScrollingColumnWidthRule {
+    /// The windows that this applies to
+    pub rule: MatchingRule,
+    /// A share of the screen: 0.3333 is a third, 0.5 is a half
+    pub width: f64,
+}
+
 #[serde_with::serde_as]
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
 #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
@@ -683,6 +693,10 @@ pub struct StaticConfig {
     /// Identify applications which are slow to send initial event notifications
     #[serde(skip_serializing_if = "Option::is_none")]
     pub slow_application_identifiers: Option<Vec<MatchingRule>>,
+    /// How wide a new column of the Scrolling layout is for an application, as a share of the
+    /// screen, for example `0.3333` for a third
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub scrolling_column_widths: Option<Vec<ScrollingColumnWidthRule>>,
     /// How long to wait when compensating for slow applications, in milliseconds
     #[serde(skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "schemars", schemars(extend("default" = SLOW_APPLICATION_COMPENSATION_TIME)))]
@@ -983,6 +997,7 @@ impl From<&WindowManager> for StaticConfig {
                 SLOW_APPLICATION_COMPENSATION_TIME.load(Ordering::SeqCst),
             ),
             slow_application_identifiers: Option::from(SLOW_APPLICATION_IDENTIFIERS.lock().clone()),
+            scrolling_column_widths: None,
             bar_configurations: None,
             remove_titlebar_applications: Option::from(NO_TITLEBAR.lock().clone()),
             floating_window_aspect_ratio: Option::from(*FLOATING_WINDOW_TOGGLE_ASPECT_RATIO.lock()),
@@ -1228,6 +1243,21 @@ impl StaticConfig {
 
         if let Some(rules) = &mut self.remove_titlebar_applications {
             populate_rules(rules, &mut no_titlebar_applications, &mut regex_identifiers)?;
+        }
+
+        {
+            let mut widths = crate::SCROLLING_COLUMN_WIDTHS.lock();
+            widths.clear();
+
+            for entry in self.scrolling_column_widths.iter().flatten() {
+                let mut rules = vec![entry.rule.clone()];
+                let mut populated = Vec::new();
+                populate_rules(&mut rules, &mut populated, &mut regex_identifiers)?;
+
+                if let Some(rule) = populated.pop() {
+                    widths.push((rule, entry.width.clamp(0.05, 1.0)));
+                }
+            }
         }
 
         if let Some(stackbar) = &self.stackbar {

@@ -267,6 +267,7 @@ impl Workspace {
                 options.scrolling = Some(ScrollingLayoutOptions {
                     columns,
                     center_focused_column: None,
+                    allow_column_stacks: None,
                 });
             }
         }
@@ -277,6 +278,7 @@ impl Workspace {
     /// Make the space match the containers, and the focus, as they are now.
     fn sync_scrolling(&mut self, viewport: komorebi_scrolling::Viewport) {
         let options = scrolling_options(self.effective_layout_options());
+        self.tell_of_application_widths();
         let ids = self.scrolling_ids();
         let focused = self
             .focused_container()
@@ -309,6 +311,7 @@ impl Workspace {
     /// going to be told about directly. The space has to know what there is before it is told
     /// what goes.
     pub(crate) fn sync_scrolling_containers(&mut self) {
+        self.tell_of_application_widths();
         let ids = self.scrolling_ids();
         let focused = self
             .focused_container()
@@ -509,6 +512,16 @@ impl Workspace {
     /// top of it. Up and down mean nothing here.
     pub(crate) fn consume_scrolling(&mut self, direction: OperationDirection) {
         if self.focused_scrolling_column().is_none() {
+            return;
+        }
+
+        // unless `allow_column_stacks` is on, every window stays a column of its own
+        if self
+            .effective_layout_options()
+            .and_then(|options| options.scrolling)
+            .and_then(|scrolling| scrolling.allow_column_stacks)
+            != Some(true)
+        {
             return;
         }
 
@@ -817,6 +830,65 @@ impl Workspace {
         };
 
         Some(step.round() as i32)
+    }
+
+    /// Make the focused column the next or the previous of the preset widths.
+    pub(crate) fn cycle_scrolling_column_width(&mut self, forward: bool) {
+        if let Some(id) = self.focused_scrolling_column()
+            && let Some(space) = self.scrolling.as_mut()
+        {
+            space.cycle_preset_width(&id, forward);
+        }
+    }
+
+    /// Tell the strip how wide the columns that it has not seen yet should be, for the
+    /// applications that `scrolling_column_widths` has a width for.
+    fn tell_of_application_widths(&mut self) {
+        let widths = crate::SCROLLING_COLUMN_WIDTHS.lock();
+        if widths.is_empty() {
+            return;
+        }
+
+        let regex_identifiers = crate::REGEX_IDENTIFIERS.lock();
+
+        let arrivals: Vec<(String, f64)> = {
+            let Some(space) = self.scrolling.as_ref() else {
+                return;
+            };
+
+            self.containers()
+                .iter()
+                .filter(|container| space.position(&container.id).is_none())
+                .filter_map(|container| {
+                    let window = container.focused_window()?;
+                    let title = window.title().ok()?;
+                    let exe = window.exe().ok()?;
+                    let class = window.class().ok()?;
+                    let path = window.path().ok()?;
+
+                    widths.iter().find_map(|(rule, width)| {
+                        crate::window::should_act(
+                            &title,
+                            &exe,
+                            &class,
+                            &path,
+                            std::slice::from_ref(rule),
+                            &regex_identifiers,
+                        )
+                        .map(|_| (container.id.clone(), *width))
+                    })
+                })
+                .collect()
+        };
+
+        if let Some(space) = self.scrolling.as_mut() {
+            for (id, width) in arrivals {
+                space.arrive(
+                    id,
+                    komorebi_scrolling::ColumnRecord::with_width(ColumnWidth::Proportion(width)),
+                );
+            }
+        }
     }
 
     /// Centre the focused column on the screen, this once.

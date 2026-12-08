@@ -500,6 +500,7 @@ mod scrolling_layout_tests {
             scrolling: Some(crate::ScrollingLayoutOptions {
                 columns: 3,
                 center_focused_column: None,
+                allow_column_stacks: None,
             }),
             grid: None,
             column_ratios: None,

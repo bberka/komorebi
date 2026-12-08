@@ -187,6 +187,7 @@ gen_enum_subcommand_args! {
     FlipLayout: Axis,
     ChangeLayout: DefaultLayout,
     CycleLayout: CycleDirection,
+    CycleColumnWidth: CycleDirection,
     WatchConfiguration: BooleanState,
     MouseFollowsFocus: BooleanState,
     RememberWindowPositions: BooleanState,
@@ -1327,6 +1328,10 @@ enum SubCommand {
     /// Cycle between available layouts
     #[clap(arg_required_else_help = true)]
     CycleLayout(CycleLayout),
+    /// Make the focused column of the Scrolling layout the next or the previous of its preset
+    /// widths (a third, a half, two thirds of the screen)
+    #[clap(arg_required_else_help = true)]
+    CycleColumnWidth(CycleColumnWidth),
     /// Set the number of visible columns for the Scrolling layout on the focused workspace
     #[clap(arg_required_else_help = true)]
     ScrollingLayoutColumns(ScrollingLayoutColumns),
@@ -3024,6 +3029,9 @@ if (Get-Command Get-CimInstance -ErrorAction SilentlyContinue) {
         }
         SubCommand::ChangeLayout(args) => {
             send_message(&SocketMessage::ChangeLayout(args.default_layout))?;
+        }
+        SubCommand::CycleColumnWidth(args) => {
+            send_message(&SocketMessage::CycleColumnWidth(args.cycle_direction))?;
         }
         SubCommand::CycleLayout(args) => {
             send_message(&SocketMessage::CycleLayout(args.cycle_direction))?;

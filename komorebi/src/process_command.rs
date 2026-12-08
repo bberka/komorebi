@@ -55,6 +55,7 @@ use crate::border_manager::STYLE;
 use crate::build;
 use crate::config_generation::WorkspaceMatchingRule;
 use crate::core::ApplicationIdentifier;
+use crate::core::CycleDirection;
 use crate::core::Axis;
 use crate::core::BorderImplementation;
 use crate::core::FocusFollowsMouseImplementation;
@@ -923,6 +924,11 @@ impl WindowManager {
             SocketMessage::ToggleColumnStack => {
                 self.focused_workspace_mut()?
                     .toggle_scrolling_column_stack()?;
+                self.update_focused_workspace(false, false)?;
+            }
+            SocketMessage::CycleColumnWidth(direction) => {
+                self.focused_workspace_mut()?
+                    .cycle_scrolling_column_width(matches!(direction, CycleDirection::Next));
                 self.update_focused_workspace(false, false)?;
             }
             SocketMessage::Expel => {

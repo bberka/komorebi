@@ -136,6 +136,7 @@ pub enum SocketMessage {
     Consume(OperationDirection),
     Expel,
     ToggleColumnStack,
+    CycleColumnWidth(CycleDirection),
     Pan(PanDirection),
     PanGesture(PanGesture),
     ChangeLayoutCustom(#[serde_as(as = "ResolvedPathBuf")] PathBuf),

@@ -107,6 +107,8 @@ pub fn scrolling_options(layout_options: Option<LayoutOptions>) -> Options {
 
     Options {
         default_width: ColumnWidth::Proportion(1.0 / columns as f64),
+        // cycling the width of a column goes between a half and the whole screen
+        preset_widths: vec![ColumnWidth::Proportion(0.5), ColumnWidth::Proportion(1.0)],
         center_focused_column: centering.into(),
         minimum_tile_height: MINIMUM_WINDOW_HEIGHT,
         ..Options::default()
@@ -298,11 +300,20 @@ mod tests {
             scrolling: Some(ScrollingLayoutOptions {
                 columns,
                 center_focused_column,
+                allow_column_stacks: None,
             }),
             grid: None,
             column_ratios: None,
             row_ratios: None,
         })
+    }
+
+    #[test]
+    fn cycling_the_width_of_a_column_is_between_a_half_and_the_whole_screen() {
+        assert_eq!(
+            scrolling_options(None).preset_widths,
+            vec![ColumnWidth::Proportion(0.5), ColumnWidth::Proportion(1.0)]
+        );
     }
 
     #[test]
