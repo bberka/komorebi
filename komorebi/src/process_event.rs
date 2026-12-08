@@ -629,6 +629,13 @@ impl WindowManager {
                                         workspace.new_container_for_window(window);
                                         workspace.layer = WorkspaceLayer::Tiling;
                                         self.update_focused_workspace(false, false)?;
+
+                                        // a window that opens and takes focus is where the mouse
+                                        // should be, or focus follows the mouse straight back to
+                                        // the window that was under it
+                                        if self.mouse_follows_focus && window.is_focused() {
+                                            window.focus(true)?;
+                                        }
                                     }
                                     WindowContainerBehaviour::Append => {
                                         workspace
