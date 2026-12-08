@@ -2283,6 +2283,12 @@ impl WindowManager {
         // if there is no container in that direction for this workspace
         match new_idx {
             None => {
+                // focus in a strip stops at the ends of it, like in niri, and goes to another
+                // monitor only when it is told to
+                if self.focused_workspace()?.is_scrolling() {
+                    return Ok(());
+                }
+
                 let monitor_idx = self
                     .monitor_idx_in_direction(direction)
                     .ok_or_eyre("there is no container or monitor in this direction")?;
@@ -2337,6 +2343,14 @@ impl WindowManager {
             Some(idx) => {
                 let workspace = self.focused_workspace_mut()?;
                 workspace.focus_container(idx);
+
+                // the column that is focused may be out of view, or hidden because another
+                // monitor is next to it, and cannot be given focus until the strip has
+                // scrolled it in and the layout has been applied
+                if workspace.is_scrolling() && workspace.monocle_container.is_none() {
+                    self.update_focused_workspace(self.mouse_follows_focus, true)?;
+                    return Ok(());
+                }
             }
         }
 
@@ -2509,6 +2523,12 @@ impl WindowManager {
             None => {
                 // Don't do anything if the user has set the MoveBehaviour to NoOp
                 if matches!(self.cross_monitor_move_behaviour, MoveBehaviour::NoOp) {
+                    return Ok(());
+                }
+
+                // a column of the Scrolling layout stops at the end of its row, like in niri,
+                // and goes to another monitor only when it is told to
+                if self.focused_workspace()?.is_scrolling() {
                     return Ok(());
                 }
 
